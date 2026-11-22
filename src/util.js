@@ -106,12 +106,10 @@ export function offsetToTimeZone(offset) {
 export function datetime(data) {
   let offset = data[3]
   let values = Bitmask.normalize(data[0].map(Number)).concat(data[2])
-  let timeZone = (offset == null) ? undefined : offsetToTimeZone(offset)
 
   return {
     level: 0,
     offset,
-    timeZone,
     type: 'Date',
     values
   }

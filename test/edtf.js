@@ -112,9 +112,59 @@ describe('edtf', () => {
   it('writes instants as ISO strings', () => {
     expect(edtf(Date.UTC(2014, 11, 8)).edtf)
       .to.eql('2014-12-08T00:00:00.000Z')
+  })
 
-    let date = edtf('2014-12-08T11:46Z')
-    date.timeZone = 'America/New_York'
-    expect(date.edtf).to.eql('2014-12-08T11:46:00.000Z')
+  it('keeps the offset of zoned times', () => {
+    expect(edtf('2025-10-14T22:30+02:00').offset).to.eql(120)
+    expect(edtf('2025-10-14T22:30-05:30').offset).to.eql(-330)
+    expect(edtf('2025-10-14T22:30Z').offset).to.eql(0)
+    expect(edtf('2025-10-14T22:30').offset).to.be.undefined
+    expect(edtf('2025-10-14').offset).to.be.undefined
+
+    expect(edtf('2025-10-14T22:30+02:00').timeZone).to.eql('+02:00')
+    expect(edtf('2025-10-14T22:30Z').timeZone).to.eql('+00:00')
+  })
+
+  it('gives the clock time of zoned times', () => {
+    let date = edtf('2025-10-14T00:30+02:00')
+
+    expect(date.values).to.eql([2025, 9, 14, 0, 30])
+    expect([date.year, date.month, date.date]).to.eql([2025, 9, 14])
+    expect([date.hours, date.minutes, date.seconds]).to.eql([0, 30, 0])
+
+    expect(date.getUTCDate()).to.eql(13)
+    expect(date.getUTCHours()).to.eql(22)
+  })
+
+  it('reads values at the offset given', () => {
+    let date = new ExtDate({ values: [2015, 10, 16, 0, 7, 55], offset: 60 })
+
+    expect(date.toISOString()).to.eql('2015-11-15T23:07:55.000Z')
+    expect(date.edtf).to.eql('2015-11-16T00:07:55+01:00')
+  })
+
+  it('copies zoned times', () => {
+    let date = edtf('2025-10-14T00:30+02:00')
+    let copy = new ExtDate(date)
+
+    expect(copy.getTime()).to.eql(date.getTime())
+    expect(copy.edtf).to.eql('2025-10-14T00:30+02:00')
+    expect(copy.next().edtf).to.eql('2025-10-14T00:31+02:00')
+  })
+
+  it('keeps fractions of a second in copies and steps', () => {
+    let date = edtf('2025-10-14T10:00:15.5+02:00')
+
+    expect(new ExtDate(date).edtf).to.eql('2025-10-14T10:00:15.5+02:00')
+    expect(date.next().edtf).to.eql('2025-10-14T10:00:16.5+02:00')
+    expect(date.prev().edtf).to.eql('2025-10-14T10:00:14.5+02:00')
+  })
+
+  it('ignores offsets of dates', () => {
+    let date = new ExtDate({ values: [2016], offset: 60 })
+
+    expect(date.offset).to.be.undefined
+    expect(date.min).to.eql(Date.UTC(2016, 0, 1))
+    expect(date.edtf).to.eql('2016')
   })
 })

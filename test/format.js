@@ -170,12 +170,13 @@ describe('format', () => {
     expect(output).not.to.match(/UTC|GMT/)
   })
 
-  it('supports programmatic timeZone', () => {
+  it('formats in other time zones', () => {
     let date = edtf('2014-12-08T11:46:42Z')
-    date.timeZone = 'America/New_York'
 
-    expect(format(date, 'en-US'))
-      .to.match(/6:46:42\sAM\sEST/)
+    expect(format(date, 'en-US', {
+      timeZone: 'America/New_York',
+      timeZoneName: 'short'
+    })).to.match(/6:46:42\sAM\sEST/)
   })
 
   it('allows overriding timeZoneName', () => {

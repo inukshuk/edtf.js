@@ -3,6 +3,7 @@ import { Bitmask } from './bitmask.js'
 import { ExtDateTime } from './interface.js'
 import { mixin } from './mixin.js'
 import { format } from './format.js'
+import { offsetToTimeZone } from './util.js'
 
 const { abs, sign } = Math
 const { isArray } = Array
@@ -11,14 +12,14 @@ const P = new WeakMap()
 const U = new WeakMap()
 const A = new WeakMap()
 const X = new WeakMap()
-const Z = new WeakMap()
+const O = new WeakMap()
 
 const PM = [Bitmask.YMD, Bitmask.Y, Bitmask.YM, Bitmask.YMD]
 
 export class Date extends globalThis.Date {
   constructor(...args) { // eslint-disable-line complexity
     let precision = 0
-    let uncertain, approximate, unspecified, timeZone
+    let uncertain, approximate, unspecified, offset
 
     switch (args.length) {
     case 0:
@@ -43,14 +44,19 @@ export class Date extends globalThis.Date {
           assert(obj != null)
           if (obj.type) assert.equal('Date', obj.type)
 
-          if (obj.values && obj.values.length) {
+          if (obj instanceof Date) {
+            // Copies keep the instant, fractions of a second included.
+            precision = obj.precision
+            args = [obj.getTime()]
+
+          } else if (obj.values && obj.values.length) {
             precision = obj.values.length
             args = obj.values.slice()
 
             // ECMA Date constructor needs at least two date parts!
             if (args.length < 2) args.push(0)
 
-            if (obj.offset) {
+            if (obj.offset && precision > 3) {
               if (args.length < 3) args.push(1)
               while (args.length < 5) args.push(0)
 
@@ -62,7 +68,10 @@ export class Date extends globalThis.Date {
             args = [ExtDateTime.UTC(...args)]
           }
 
-          ({ uncertain, approximate, unspecified, timeZone } = obj)
+          ({ uncertain, approximate, unspecified, offset } = obj)
+
+          // Only date-times have an offset.
+          if (precision < 4) offset = undefined
         }
         break
 
@@ -83,7 +92,7 @@ export class Date extends globalThis.Date {
     this.uncertain = uncertain
     this.approximate = approximate
     this.unspecified = unspecified
-    this.timeZone = timeZone
+    O.set(this, offset ?? undefined)
   }
 
   set precision(value) {
@@ -118,12 +127,14 @@ export class Date extends globalThis.Date {
     return X.get(this)
   }
 
-  set timeZone(value) {
-    Z.set(this, value)
+  // The offset in minutes as written; undefined for floating times.
+  get offset() {
+    return O.get(this)
   }
 
   get timeZone() {
-    return Z.get(this)
+    let { offset } = this
+    return (offset == null) ? undefined : offsetToTimeZone(offset)
   }
 
   get atomic() {
@@ -150,46 +161,41 @@ export class Date extends globalThis.Date {
   }
 
   get year() {
-    return this.getUTCFullYear()
+    return atOffset(this).getUTCFullYear()
   }
 
   get month() {
-    return this.getUTCMonth()
+    return atOffset(this).getUTCMonth()
   }
 
   get date() {
-    return this.getUTCDate()
+    return atOffset(this).getUTCDate()
   }
 
   get hours() {
-    return this.getUTCHours()
+    return atOffset(this).getUTCHours()
   }
 
   get minutes() {
-    return this.getUTCMinutes()
+    return atOffset(this).getUTCMinutes()
   }
 
   get seconds() {
-    return this.getUTCSeconds()
+    return atOffset(this).getUTCSeconds()
   }
 
   get values() {
-    switch (this.precision) {
-    case 1:
-      return [this.year]
-    case 2:
-      return [this.year, this.month]
-    case 3:
-      return [this.year, this.month, this.date]
-    case 4:
-      return [this.year, this.month, this.date, this.hours]
-    case 5:
-      return [this.year, this.month, this.date, this.hours, this.minutes]
-    default:
-      return [
-        this.year, this.month, this.date, this.hours, this.minutes, this.seconds
-      ]
-    }
+    let date = atOffset(this)
+    let values = [
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+      date.getUTCSeconds()
+    ]
+
+    return this.precision ? values.slice(0, this.precision) : values
   }
 
   /**
@@ -233,14 +239,27 @@ export class Date extends globalThis.Date {
   toEDTF() {
     if (!this.precision) return this.toISOString()
 
-    let date = clock(this)
-    if (date == null) return this.toISOString()
+    let values = this.values
+    let sign = (values[0] < 0) ? '-' : ''
 
-    let sign = (date.year < 0) ? '-' : ''
-    let values = date.values.map(Date.pad)
+    values = values.map(Date.pad)
 
-    if (this.precision > 3)
-      return sign + time(values, date.getUTCMilliseconds(), this.timeZone)
+    if (this.precision > 3) {
+      let datePart = sign + values.slice(0, 3).join('-')
+      let timePart = values.slice(3).join(':')
+
+      let ms = this.getUTCMilliseconds()
+      if (ms) {
+        timePart += `.${String(ms).padStart(3, '0').replace(/0+$/, '')}`
+      }
+
+      let { offset } = this
+      if (offset != null) {
+        timePart += offset ? offsetToTimeZone(offset) : 'Z'
+      }
+
+      return `${datePart}T${timePart}`
+    }
 
     if (this.unspecified.value)
       return sign + this.unspecified.masks(values).join('-')
@@ -286,34 +305,21 @@ export class Date extends globalThis.Date {
 
 mixin(Date, ExtDateTime)
 
-// The date's clock time at its offset, null for IANA zones.
-// Dates and floating times are on the UTC clock already.
-function clock(date) {
-  let { timeZone } = date
-  if (!timeZone) return date
+// Shared native date whose UTC fields are the date's clock time.
+const CLOCK = new globalThis.Date(0)
 
-  let m = (/^([+-])(\d\d):(\d\d)$/).exec(timeZone)
-  if (!m) return null
+function atOffset(date) {
+  let { offset } = date
+  if (offset == null)
+    return date
 
-  let offset = (m[1] === '-' ? -1 : 1) * (60 * m[2] + Number(m[3]))
-  let clock = new Date(date.getTime() + offset * 60000)
-  clock.precision = date.precision
-
-  return clock
-}
-
-function time(values, ms, timeZone) {
-  let string = values.slice(0, 3).join('-') + 'T' + values.slice(3).join(':')
-
-  if (ms) string += '.' + String(ms).padStart(3, '0').replace(/0+$/, '')
-  if (!timeZone) return string
-
-  return string + (timeZone === '+00:00' ? 'Z' : timeZone)
+  CLOCK.setTime(date.getTime() + offset * 60000)
+  return CLOCK
 }
 
 // Steps from the last date the mask allows in the step's direction.
 function step(date, k) {
-  let { values, unspecified, uncertain, approximate, timeZone } = date
+  let { values, unspecified, uncertain, approximate, offset } = date
 
   if (unspecified.value) {
     let bc = values[0] < 0
@@ -327,7 +333,10 @@ function step(date, k) {
 
   values.push(values.pop() + k)
 
-  return new Date({ values, unspecified, uncertain, approximate, timeZone })
+  if (values.length === 6)
+    values.push(date.getUTCMilliseconds())
+
+  return new Date({ values, unspecified, uncertain, approximate, offset })
 }
 
 export const pad = Date.pad
