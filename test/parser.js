@@ -63,6 +63,27 @@ describe('parser', () => {
           -1 * new Date(2016, 4, 2).getTimezoneOffset())
     })
 
+    it('YYYY-MM-DDThh', () => {
+      expect(p('2016-05-02T16'))
+        .to.produce([2016, 4, 2, 16]).at.level(0)
+      expect(p('2016-05-02T16Z'))
+        .to.produce([2016, 4, 2, 16]).at.level(0)
+      expect(p('2016-05-02T16-05'))
+        .to.produce([2016, 4, 2, 16]).at.level(0)
+      expect(p('2016-05-02T16+05:30'))
+        .to.produce([2016, 4, 2, 16]).at.level(0)
+
+      expect(() => p('2016-05-02T25')).to.be.rejected
+      expect(() => p('2016-05-02T1')).to.be.rejected
+    })
+
+    it('YYYY-MM-DDT24', () => {
+      expect(p('2016-05-02T24'))
+        .to.produce([2016, 4, 2, 24]).at.level(0)
+      expect(p('2016-05-02T24:00'))
+        .to.produce([2016, 4, 2, 24, 0]).at.level(0)
+    })
+
     it('YYYY-MM-DDThh:mm:ss.sss', () =>
       expect(p('2016-05-02T16:54:59.042'))
         .to.produce([2016, 4, 2, 16, 54, 59, 42]).at.level(0))
@@ -71,9 +92,11 @@ describe('parser', () => {
       expect(p('2016-05-02T16:54:59.04200000'))
         .to.produce([2016, 4, 2, 16, 54, 59, 42]).at.level(0)
       expect(p('2016-05-02T16:54:59.4'))
-        .to.produce([2016, 4, 2, 16, 54, 59, 4]).at.level(0)
+        .to.produce([2016, 4, 2, 16, 54, 59, 400]).at.level(0)
       expect(p('2016-05-02T16:54:59.42'))
-        .to.produce([2016, 4, 2, 16, 54, 59, 42]).at.level(0)
+        .to.produce([2016, 4, 2, 16, 54, 59, 420]).at.level(0)
+      expect(p('2016-05-02T16:54:59.04'))
+        .to.produce([2016, 4, 2, 16, 54, 59, 40]).at.level(0)
       expect(p('2016-05-02T16:54:59.042123'))
         .to.produce([2016, 4, 2, 16, 54, 59, 42]).at.level(0)
     })

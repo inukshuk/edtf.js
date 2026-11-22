@@ -78,14 +78,17 @@ datetime -> year_month_day "T" time (timezone {% id %}):? {% datetime %}
 
 time -> hours ":" minutes ":" seconds milliseconds {% pick(0, 2, 4, 5) %}
       | hours ":" minutes                          {% pick(0, 2) %}
-      | "24:00" ":00":?                            {% () => [24, 0, 0] %}
+      | hours
+      | "24"                                       {% () => [24] %}
+      | "24:00"                                    {% () => [24, 0] %}
+      | "24:00:00"                                 {% () => [24, 0, 0] %}
 
 hours   -> d00_23 {% num %}
 minutes -> d00_59 {% num %}
 seconds -> d00_59 {% num %}
 
 milliseconds -> null
-              | "." d3s {% data => num(data.slice(1)) %}
+              | "." d3s {% data => num(data[1].padEnd(3, '0')) %}
 
 timezone -> "Z"                 {% zero %}
           | ("-"|"−") offset    {% data => -data[1] %}
