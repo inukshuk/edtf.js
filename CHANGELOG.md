@@ -1,3 +1,7 @@
+5.0.0 / 2026-11-22
+==================
+  * More consistent offset / timeZone handling
+  * Expand precision to time-part (hour, minute, second)
 4.12.0 / 2026-11-13
 ===================
   * Bundle nearley runtim
