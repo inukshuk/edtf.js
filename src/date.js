@@ -282,7 +282,7 @@ mixin(Date, ExtDateTime)
 
 // Steps from the last date the mask allows in the step's direction.
 function step(date, k) {
-  let { values, unspecified, uncertain, approximate } = date
+  let { values, unspecified, uncertain, approximate, timeZone } = date
 
   if (unspecified.value) {
     let bc = values[0] < 0
@@ -296,7 +296,7 @@ function step(date, k) {
 
   values.push(values.pop() + k)
 
-  return new Date({ values, unspecified, uncertain, approximate })
+  return new Date({ values, unspecified, uncertain, approximate, timeZone })
 }
 
 export const pad = Date.pad
