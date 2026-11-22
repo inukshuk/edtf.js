@@ -231,10 +231,16 @@ export class Date extends globalThis.Date {
   }
 
   toEDTF() {
-    if (!this.precision || this.precision > 3) return this.toISOString()
+    if (!this.precision) return this.toISOString()
 
-    let sign = (this.year < 0) ? '-' : ''
-    let values = this.values.map(Date.pad)
+    let date = clock(this)
+    if (date == null) return this.toISOString()
+
+    let sign = (date.year < 0) ? '-' : ''
+    let values = date.values.map(Date.pad)
+
+    if (this.precision > 3)
+      return sign + time(values, date.getUTCMilliseconds(), this.timeZone)
 
     if (this.unspecified.value)
       return sign + this.unspecified.masks(values).join('-')
@@ -279,6 +285,31 @@ export class Date extends globalThis.Date {
 }
 
 mixin(Date, ExtDateTime)
+
+// The date's clock time at its offset, null for IANA zones.
+// Dates and floating times are on the UTC clock already.
+function clock(date) {
+  let { timeZone } = date
+  if (!timeZone) return date
+
+  let m = (/^([+-])(\d\d):(\d\d)$/).exec(timeZone)
+  if (!m) return null
+
+  let offset = (m[1] === '-' ? -1 : 1) * (60 * m[2] + Number(m[3]))
+  let clock = new Date(date.getTime() + offset * 60000)
+  clock.precision = date.precision
+
+  return clock
+}
+
+function time(values, ms, timeZone) {
+  let string = values.slice(0, 3).join('-') + 'T' + values.slice(3).join(':')
+
+  if (ms) string += '.' + String(ms).padStart(3, '0').replace(/0+$/, '')
+  if (!timeZone) return string
+
+  return string + (timeZone === '+00:00' ? 'Z' : timeZone)
+}
 
 // Steps from the last date the mask allows in the step's direction.
 function step(date, k) {

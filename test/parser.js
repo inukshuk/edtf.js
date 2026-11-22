@@ -58,9 +58,8 @@ describe('parser', () => {
       expect(() => p('2016-05-02T00:61:00')).to.be.rejected
       expect(() => p('2016-05-02T01:01:60')).to.be.rejected
 
-      expect(p('2016-05-02T16:54:59'))
-        .to.have.property('offset',
-          -1 * new Date(2016, 4, 2).getTimezoneOffset())
+      expect(p('2016-05-02T16:54:59').offset).not.to.exist
+      expect(p('2016-05-02T16:54:59').timeZone).to.be.undefined
     })
 
     it('YYYY-MM-DDThh', () => {

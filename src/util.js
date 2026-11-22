@@ -1,5 +1,4 @@
 import { Bitmask } from './bitmask.js'
-import { defaults } from './defaults.js'
 const { assign } = Object
 
 
@@ -107,17 +106,7 @@ export function offsetToTimeZone(offset) {
 export function datetime(data) {
   let offset = data[3]
   let values = Bitmask.normalize(data[0].map(Number)).concat(data[2])
-  let timeZone
-
-  if (offset == null && !!defaults.offset) {
-    if (typeof defaults.offset === 'number') {
-      offset = defaults.offset
-    } else {
-      offset = -1 * new Date(...values).getTimezoneOffset()
-    }
-  } else if (offset != null) {
-    timeZone = offsetToTimeZone(offset)
-  }
+  let timeZone = (offset == null) ? undefined : offsetToTimeZone(offset)
 
   return {
     level: 0,

@@ -50,6 +50,33 @@ describe('format', () => {
       expect(output).to.match(/6\/15\/2017/)
       expect(output).to.match(/12:00:00/)
     })
+
+    it('formats times to their precision', () => {
+      let f = s => format(edtf(s), 'en-US')
+
+      expect(f('2025-10-14T22')).to.match(/^10\/14\/2025, 10\sPM$/)
+      expect(f('2025-10-14T22:05')).to.match(/^10\/14\/2025, 10:05\sPM$/)
+      expect(f('2025-10-14T22:05:09'))
+        .to.match(/^10\/14\/2025, 10:05:09\sPM$/)
+      expect(f('2025-10-14T22:05Z'))
+        .to.match(/^10\/14\/2025, 10:05\sPM\s(UTC|GMT)$/)
+      expect(f('2025-10-14T22:05+02:00'))
+        .to.match(/^10\/14\/2025, 10:05\sPM\sGMT\+2$/)
+    })
+
+    it('formats fractions of a second only when given', () => {
+      let f = s => format(edtf(s), 'en-US')
+
+      expect(f('2025-10-14T22:05:09.000')).to.match(/10:05:09\sPM$/)
+      expect(f('2025-10-14T22:05:09.5')).to.match(/10:05:09\.5\sPM$/)
+      expect(f('2025-10-14T22:05:09.120')).to.match(/10:05:09\.12\sPM$/)
+      expect(f('2025-10-14T22:05:09.123')).to.match(/10:05:09\.123\sPM$/)
+    })
+
+    it('formats time intervals to their precision', () => {
+      expect(format(edtf('2025-10-14T10:00/2025-10-14T12:30'), 'en-US'))
+        .to.match(/^10\/14\/2025, 10:00\sAM\s–\s12:30\sPM$/)
+    })
   })
 
   it('accepts standard options', () => {
@@ -133,13 +160,13 @@ describe('format', () => {
       .to.match(/11:46:42\sAM\s(UTC|GMT)/)
   })
 
-  it('formats datetime without offset in local time, no label', () => {
-    let date = edtf('2014-12-08T11:46:42')
+  it('formats datetime without offset as written, no label', () => {
+    let date = edtf('2014-12-08T23:46:42')
 
     expect(date.timeZone).to.eql(undefined)
 
     let output = format(date, 'en-US')
-    expect(output).to.match(/11:46:42/)
+    expect(output).to.match(/12\/8\/2014, 11:46:42\sPM/)
     expect(output).not.to.match(/UTC|GMT/)
   })
 

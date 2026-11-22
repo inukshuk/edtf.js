@@ -1,5 +1,17 @@
 import LC from '../locale-data/index.js'
 
+// Floating times are on the UTC clock; zoned times set their own zone.
+const TIME = {
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+  timeZone: 'UTC',
+  timeZoneName: undefined
+}
+
 const DEFAULTS = [
   {
     day: 'numeric',
@@ -27,7 +39,10 @@ const DEFAULTS = [
     year: 'numeric',
     timeZone: 'UTC',
     timeZoneName: undefined
-  }
+  },
+  TIME,
+  TIME,
+  TIME
 ]
 
 function configure(level, options) {
@@ -45,9 +60,21 @@ function configure(level, options) {
     options.hour = undefined
     options.minute = undefined
     options.second = undefined
+    break
+  case 4:
+    options.minute = undefined
+    // eslint-disable-next-line no-fallthrough
+  case 5:
+    options.second = undefined
   }
 
   return options
+}
+
+// The digits of a time's fraction of a second, if any.
+function fraction(date) {
+  let ms = (date.precision === 6) && date.getUTCMilliseconds()
+  if (ms) return String(ms).padStart(3, '0').replace(/0+$/, '').length
 }
 
 function getCacheId(locale, options) {
@@ -62,7 +89,10 @@ function normalize(obj) {
 }
 
 export function getFormat(date, locale, options) {
-  let opts = configure(date.precision > 3 ? 0 : date.precision, options)
+  let opts = configure(date.precision, {
+    fractionalSecondDigits: fraction(date),
+    ...options
+  })
   let id = getCacheId(locale, opts)
 
   if (!format.cache.has(id)) {

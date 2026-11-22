@@ -101,13 +101,6 @@ describe('Date', () => {
       expect(next.min).to.eql(global.Date.UTC(1980, 1, 12, 9))
       expect(next.timeZone).to.eql('+02:00')
     })
-
-    it('edtf and format are unchanged for now', () => {
-      expect(Date.from('1980-02-12T10:15Z').edtf)
-        .to.eql('1980-02-12T10:15:00.000Z')
-      expect(Date.from('1980-02-12T10:15Z').format('en-US'))
-        .to.match(/10:15:00/)
-    })
   })
 
   describe('.next()', () => {
