@@ -62,7 +62,7 @@ function normalize(obj) {
 }
 
 export function getFormat(date, locale, options) {
-  let opts = configure(date.precision, options)
+  let opts = configure(date.precision > 3 ? 0 : date.precision, options)
   let id = getCacheId(locale, opts)
 
   if (!format.cache.has(id)) {

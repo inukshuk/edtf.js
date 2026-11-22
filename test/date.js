@@ -38,8 +38,68 @@ describe('Date', () => {
       expect(new Date([1980, 1, 23]).precision).to.eql(3)
     })
 
+    it('YYYY-MM-DDThh', () => {
+      expect(new Date([1980, 1, 12, 10]).precision).to.eql(4)
+      expect(Date.from('1980-02-12T10Z').precision).to.eql(4)
+    })
+
+    it('YYYY-MM-DDThh:mm', () => {
+      expect(new Date([1980, 1, 12, 10, 15]).precision).to.eql(5)
+      expect(Date.from('1980-02-12T10:15Z').precision).to.eql(5)
+      expect(Date.from('1980-02-12T24:00Z').precision).to.eql(5)
+    })
+
     it('YYYY-MM-DDThh:mm:ss', () => {
-      expect(new Date([1980, 1, 12, 10, 15, 30]).precision).to.eql(0)
+      expect(new Date([1980, 1, 12, 10, 15, 30]).precision).to.eql(6)
+      expect(Date.from('1980-02-12T10:15:30Z').precision).to.eql(6)
+    })
+
+    it('YYYY-MM-DDThh:mm:ss.sss', () => {
+      expect(new Date([1980, 1, 12, 10, 15, 30, 500]).precision).to.eql(6)
+      expect(Date.from('1980-02-12T10:15:30.5Z').precision).to.eql(6)
+    })
+
+    it('instants', () => {
+      expect(new Date().precision).to.eql(0)
+      expect(new Date(0).precision).to.eql(0)
+    })
+  })
+
+  describe('time precision', () => {
+    it('values stop at the precision', () => {
+      expect(Date.from('1980-02-12T10Z').values).to.eql([1980, 1, 12, 10])
+      expect(Date.from('1980-02-12T10:15Z').values)
+        .to.eql([1980, 1, 12, 10, 15])
+      expect(Date.from('1980-02-12T10:15:30.5Z').values)
+        .to.eql([1980, 1, 12, 10, 15, 30])
+    })
+
+    it('hours and minutes span, seconds are instants', () => {
+      let hour = Date.from('1980-02-12T10Z')
+      expect(hour.min).to.eql(global.Date.UTC(1980, 1, 12, 10))
+      expect(hour.max).to.eql(global.Date.UTC(1980, 1, 12, 10, 59, 59, 999))
+
+      let minute = Date.from('1980-02-12T10:15+02:00')
+      expect(minute.min).to.eql(global.Date.UTC(1980, 1, 12, 8, 15))
+      expect(minute.max).to.eql(global.Date.UTC(1980, 1, 12, 8, 15, 59, 999))
+
+      let second = Date.from('1980-02-12T10:15:30.5Z')
+      expect(second.max).to.eql(second.min)
+      expect(second.min).to.eql(global.Date.UTC(1980, 1, 12, 10, 15, 30, 500))
+    })
+
+    it('next() steps by the precision', () => {
+      expect(Date.from('1980-02-12T23Z').next().values)
+        .to.eql([1980, 1, 13, 0])
+      expect(Date.from('1980-02-12T10:59Z').next().values)
+        .to.eql([1980, 1, 12, 11, 0])
+    })
+
+    it('edtf and format are unchanged for now', () => {
+      expect(Date.from('1980-02-12T10:15Z').edtf)
+        .to.eql('1980-02-12T10:15:00.000Z')
+      expect(Date.from('1980-02-12T10:15Z').format('en-US'))
+        .to.match(/10:15:00/)
     })
   })
 

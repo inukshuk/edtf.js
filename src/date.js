@@ -87,7 +87,7 @@ export class Date extends globalThis.Date {
   }
 
   set precision(value) {
-    P.set(this, (value > 3) ? 0 : Number(value))
+    P.set(this, (value > 6) ? 6 : Number(value))
   }
 
   get precision() {
@@ -128,7 +128,7 @@ export class Date extends globalThis.Date {
 
   get atomic() {
     return !(
-      this.precision || this.unspecified.value
+      (this.precision && this.precision < 6) || this.unspecified.value
     )
   }
 
@@ -181,6 +181,10 @@ export class Date extends globalThis.Date {
       return [this.year, this.month]
     case 3:
       return [this.year, this.month, this.date]
+    case 4:
+      return [this.year, this.month, this.date, this.hours]
+    case 5:
+      return [this.year, this.month, this.date, this.hours, this.minutes]
     default:
       return [
         this.year, this.month, this.date, this.hours, this.minutes, this.seconds
@@ -227,7 +231,7 @@ export class Date extends globalThis.Date {
   }
 
   toEDTF() {
-    if (!this.precision) return this.toISOString()
+    if (!this.precision || this.precision > 3) return this.toISOString()
 
     let sign = (this.year < 0) ? '-' : ''
     let values = this.values.map(Date.pad)
@@ -268,7 +272,7 @@ export class Date extends globalThis.Date {
 
   bits(value) {
     if (value === true)
-      value = PM[this.precision]
+      value = PM[this.precision > 3 ? 3 : this.precision]
 
     return new Bitmask(value)
   }
