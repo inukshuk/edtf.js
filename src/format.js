@@ -89,6 +89,9 @@ function normalize(obj) {
 }
 
 export function getFormat(date, locale, options) {
+  if (date.isEDTF && date.precision == null)
+    options = { timeZone: 'UTC', ...options }
+
   let opts = configure(date.precision, {
     fractionalSecondDigits: fraction(date),
     ...options
@@ -138,11 +141,14 @@ function mask(date, parts) {
 
 // eslint-disable-next-line complexity
 export function format(date, locale = 'en-US', options = {}) {
-  if (date.timeZone && !options.timeZone) {
+  const timeZone = (date.type === 'Interval') ?
+    date.lower?.timeZone : date.timeZone
+
+  if (timeZone && !options.timeZone) {
     options = {
       timeZoneName: 'short',
       ...options,
-      timeZone: date.timeZone
+      timeZone
     }
   }
 

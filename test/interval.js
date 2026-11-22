@@ -1,4 +1,4 @@
-import { Interval, Date, Season } from '../index.js'
+import edtf, { Interval, Date, Season } from '../index.js'
 
 describe('Interval', () => {
 
@@ -26,6 +26,26 @@ describe('Interval', () => {
   describe('invalid', () => {
     it('bounds', () => {
       expect(() => new Interval([2001], [2000])).to.throw(RangeError)
+    })
+
+    it('ends entirely before the start', () => {
+      expect(() => edtf('2004-06/2004-05')).to.throw(RangeError)
+      expect(() => edtf('2025-10-14T10:30/2025-10-14T10:00'))
+        .to.throw(RangeError)
+    })
+  })
+
+  describe('valid', () => {
+    it('ends that do not end before the start', () => {
+      for (let string of [
+        '2004/2004',
+        '0000/0000',
+        '2004-06/2004',
+        '2004/2004-06',
+        '2004-06-01/2004-06-01',
+        '2025-10-14T10:00/2025-10-14T10:00',
+        '2025-10-14T10:00/2025-10-14T10:00:30'
+      ]) expect(edtf(string).edtf).to.eql(string)
     })
   })
 

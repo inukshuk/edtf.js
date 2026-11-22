@@ -63,7 +63,7 @@ export class List extends ExtDateTime {
 
   get last() {
     let value = this.values[this.length - 1]
-    return isArray(value) ? value[0] : value
+    return isArray(value) ? value[1] : value
   }
 
   clear() {

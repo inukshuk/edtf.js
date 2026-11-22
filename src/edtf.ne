@@ -96,15 +96,11 @@ timezone -> "Z"                 {% zero %}
 
 positive_offset
   -> offset                    {% id %}
-   | "00" ":":? "00"           {% zero %}
-   | ("12"|"13") ":":? minutes {% data => num(data[0]) * 60 + data[2] %}
-   | "14" ":":? "00"           {% () => 840 %}
-   | d00_14                    {% data => num(data[0]) * 60 %}
+   | "00" (":":? "00"):?       {% zero %}
 
-offset -> d01_11 ":":? minutes {% data => num(data[0]) * 60 + data[2] %}
+offset -> d01_23 ":":? minutes {% data => num(data[0]) * 60 + data[2] %}
         | "00" ":":? d01_59    {% data => num(data[2]) %}
-        | "12" ":":? "00"      {% () => 720 %}
-        | d01_12               {% data => num(data[0]) * 60 %}
+        | d01_23               {% data => num(data[0]) * 60 %}
 
 
 # --- EDTF / ISO 8601-2 Level 1 ---
@@ -355,13 +351,6 @@ d01_11 -> "0" positive_digit {% join %}
 
 d01_12 -> d01_11 {% id %}
         | "12"   {% id %}
-
-d01_13 -> d01_12 {% id %}
-        | "13"   {% id %}
-
-d00_14 -> "00"   {% id %}
-        | d01_13 {% id %}
-        | "14"   {% id %}
 
 d00_23 -> "00"   {% id %}
         | d01_23 {% id %}

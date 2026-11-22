@@ -2,6 +2,16 @@ import { List } from '../index.js'
 
 describe('List', () => {
 
+  describe('.last', () => {
+    it('is the end of a trailing range', () => {
+      let list = new List('{1667,1670..1672}')
+
+      expect(list.first.edtf).to.eql('1667')
+      expect(list.last.edtf).to.eql('1672')
+      expect(list.max).to.eql(Date.UTC(1672, 11, 31, 23, 59, 59, 999))
+    })
+  })
+
   describe('.edtf', () => {
     it('default', () =>
       expect(new List().edtf).to.eql('{}'))

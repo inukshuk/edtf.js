@@ -71,8 +71,11 @@ export class Interval extends ExtDateTime {
 
     value = getDateOrSeasonFrom(value)
 
-    if (value >= this.upper && this.upper != null)
-      throw new RangeError(`invalid lower bound: ${value}`)
+    if (
+      this.upper != null &&
+      this.upper !== Infinity &&
+      this.upper.max < value.min
+    ) throw new RangeError(`invalid lower bound: ${value}`)
 
     this.values[0] = value
   }
@@ -90,7 +93,9 @@ export class Interval extends ExtDateTime {
 
     value = getDateOrSeasonFrom(value)
 
-    if (this.lower !== null && this.lower !== Infinity && value <= this.lower)
+    // The end may not lie entirely before the start (ISO 8601-2 C.1.3.3).
+    if (this.lower != null && this.lower !== Infinity &&
+      value.max < this.lower.min)
       throw new RangeError(`invalid upper bound: ${value}`)
 
     this.values[1] =  value

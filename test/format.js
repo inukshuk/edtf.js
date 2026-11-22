@@ -186,6 +186,17 @@ describe('format', () => {
       .to.match(/11:46:42\sAM\sGMT\+02:00/)
   })
 
+  it('formats intervals at the offset of their lower end', () => {
+    let interval = edtf('2025-10-14T10:00+02:00/2025-10-14T12:00+02:00')
+
+    expect(format(interval, 'en-US'))
+      .to.match(/^10\/14\/2025, 10:00\sAM\s–\s12:00\sPM\sGMT\+2$/)
+  })
+
+  it('formats seasons in UTC', () => {
+    expect(format(edtf('1967-21'), 'en-US')).to.eql('1/1/1967')
+  })
+
   it('formats simple intervals', () => {
     expect(format(edtf('2017/2025'))).to.match(/^2017\s–\s2025$/)
     expect(format(edtf('2017-01/2025-03'))).to.match(/^1\/2017\s–\s3\/2025$/)

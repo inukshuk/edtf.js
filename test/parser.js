@@ -122,11 +122,15 @@ describe('parser', () => {
       expect(p('2016-05-02T16:54:59-11:59')).to.have.property('offset', -719)
       expect(p('2016-05-02T16:54:59-12:00')).to.have.property('offset', -720)
 
+      expect(p('2016-05-02T16:54:59-12:01')).to.have.property('offset', -721)
+      expect(p('2016-05-02T16:54:59+14:01')).to.have.property('offset', 841)
+      expect(p('2016-05-02T16:54:59+23:59')).to.have.property('offset', 1439)
+      expect(p('2016-05-02T16:54:59−23:59')).to.have.property('offset', -1439)
+
       expect(() => p('2016-05-02T12:00:00-00:00')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-12:01')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-13:00')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-14:00')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00+14:01')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00+24:00')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00-24:00')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00+23:60')).to.be.rejected
     })
 
     it('YYYY-MM-DDThh:mm:ss[+-]hhmm', () => {
@@ -144,12 +148,12 @@ describe('parser', () => {
       expect(p('2016-05-02T16:54:59-1159')).to.have.property('offset', -719)
       expect(p('2016-05-02T16:54:59-1200')).to.have.property('offset', -720)
 
+      expect(p('2016-05-02T16:54:59-2000')).to.have.property('offset', -1200)
+      expect(p('2016-05-02T16:54:59+2359')).to.have.property('offset', 1439)
+
       expect(() => p('2016-05-02T12:00:00-0000')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-2000')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-1201')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-1300')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-1400')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00+1401')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00+2400')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00-2360')).to.be.rejected
     })
 
     it('YYYY-MM-DDThh:mm:ss[+-]hh', () => {
@@ -163,10 +167,11 @@ describe('parser', () => {
         .at.level(0)
         .and.have.property('offset', -720)
 
+      expect(p('2016-05-02T16:54:59-13')).to.have.property('offset', -780)
+      expect(p('2016-05-02T16:54:59+23')).to.have.property('offset', 1380)
+
       expect(() => p('2016-05-02T12:00:00-00')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-13')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00-14')).to.be.rejected
-      expect(() => p('2016-05-02T12:00:00+15')).to.be.rejected
+      expect(() => p('2016-05-02T12:00:00+24')).to.be.rejected
     })
 
     it('YY', () => {
