@@ -15,13 +15,15 @@ export class ExtDateTime {
   }
 
   static UTC(...args) {
-    let time = Date.UTC(...args)
+    // Date.UTC maps 0–99 to 1900–1999. Normalize one Gregorian cycle
+    // later instead, so February 29 in year zero survives normalization.
+    if (args[0] >= 0 && args[0] < 100) {
+      args[0] = Number(args[0]) + 400
+      const date = new Date(Date.UTC(...args))
+      return date.setUTCFullYear(date.getUTCFullYear() - 400)
+    }
 
-    // ECMA Date constructor converts 0-99 to 1900-1999!
-    if (args[0] >= 0 && args[0] < 100)
-      time = adj(new Date(time))
-
-    return time
+    return Date.UTC(...args)
   }
 
   get type() {
@@ -114,9 +116,4 @@ export class ExtDateTime {
       yield cur
     }
   }
-}
-
-function adj(date, by = 1900) {
-  date.setUTCFullYear(date.getUTCFullYear() - by)
-  return date.getTime()
 }

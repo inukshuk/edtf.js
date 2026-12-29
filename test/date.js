@@ -17,6 +17,13 @@ describe('Date', () => {
         .to.be.an.edtf
         .and.have.year(2015))
 
+    it('keeps leap day in year zero', () => {
+      expect(new Date('0000-02-29').edtf).to.eql('0000-02-29')
+      expect(new Date('0000-02-28').next().edtf).to.eql('0000-02-29')
+      expect(new Date('0000-03-01').prev().edtf).to.eql('0000-02-29')
+      expect(new Date('0001-02-28').next().edtf).to.eql('0001-03-01')
+    })
+
     it('ExtDate', () => {
       const a = new Date()
       const b = new Date(a)
