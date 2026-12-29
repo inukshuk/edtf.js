@@ -680,6 +680,18 @@ describe('parser', () => {
         expect(p('2012-21/2012-22', { seasonIntervals: true }))
           .to.be.an.interval.at.level(3)
       })
+
+      it('allows unknown starts with season intervals enabled', () => {
+        let options = { seasonIntervals: true }
+
+        expect(p('/2015-05', options)).to.eql(p('/2015-05'))
+        expect(p('/', options)).to.eql(p('/'))
+      })
+
+      it('still checks the level of intervals with unknown starts', () => {
+        expect(() => p('/2015-05', { seasonIntervals: true, level: 0 }))
+          .to.be.rejected
+      })
     })
   })
 

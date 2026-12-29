@@ -33,7 +33,7 @@ function limit(results, constraints = {}) {
 }
 
 function isSeasonInterval({ type, values }) {
-  return type === 'Interval' && values[0].type === 'Season'
+  return type === 'Interval' && values[0]?.type === 'Season'
 }
 function isSeasonLevel3({ type, level }) {
   return type === 'Season' && level >= 3
