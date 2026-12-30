@@ -68,6 +68,9 @@ describe('edtf', () => {
       '2016-~05',
       '20XX',
       '2XX6',
+      '2019-X2-31',
+      '2020-X2-31',
+      '2020-X2-3X',
       '-0300',
       '-0300~',
       '03XX',
@@ -88,6 +91,13 @@ describe('edtf', () => {
       '-0044-03-15T12:00Z'
 
     ]) expect(edtf(string).edtf).to.eql(string)
+  })
+
+  it('uses the earliest month matching X2 that contains the day', () => {
+    expect(edtf('2019-X2-28').values).to.eql([2019, 1, 28])
+    expect(edtf('2019-X2-29').values).to.eql([2019, 11, 29])
+    expect(edtf('2020-X2-29').values).to.eql([2020, 1, 29])
+    expect(edtf('2020-X2-30').values).to.eql([2020, 11, 30])
   })
 
   it('writes times to their precision', () => {

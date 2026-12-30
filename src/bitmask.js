@@ -224,6 +224,12 @@ export class Bitmask {
       break
     }
 
+    // If the earliest matching day falls outside February, X2 must be December.
+    if (month === 1 && this.month === Bitmask.XM &&
+      day > (leap(year) ? 29 : 28)) {
+      month = 11
+    }
+
     return [year, month, day]
   }
 
